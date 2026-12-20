@@ -137,19 +137,37 @@ aside h3{margin:0;padding:12px 14px 6px;font-size:13px;color:var(--mu);font-weig
 
 <script>
 (function(){
-var LIB='https://cdn.jsdelivr.net/npm/trystero/+esm';
 var $=function(s){return document.querySelector(s)};
-var room=null,A={},name='',code='',stream=null,peers={},tt;
+var rooms=[],name='',code='',stream=null,people={},byConn={},tt;
+var uid=Math.random().toString(36).slice(2,12);
+var STR=[
+ {k:'mqtt',src:['https://esm.sh/trystero@0.21.5/mqtt','https://esm.sh/trystero/mqtt']},
+ {k:'torrent',src:['https://esm.sh/trystero@0.21.5/torrent','https://esm.sh/trystero/torrent']},
+ {k:'nostr',src:['https://esm.sh/trystero@0.21.5','https://esm.sh/trystero']}
+];
 function toast(t){var e=$('#toast');e.textContent=t;e.classList.remove('hide');clearTimeout(tt);tt=setTimeout(function(){e.classList.add('hide')},3000)}
 function rnd(){var a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',o='';for(var i=0;i<8;i++){o+=a[Math.floor(Math.random()*a.length)];if(i==3)o+='-'}return o}
 function norm(c){return String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^(.{4})(.+)$/,'$1-$2')}
 function link(){return location.origin+location.pathname+'?sala='+code}
 function busy(b){$('#create').disabled=$('#join').disabled=b}
 function str(x){return String(x||'Convidado').slice(0,24)}
-function nm(id){return peers[id]?peers[id].n:'Convidado'}
+function who(key){var u=byConn[key];return u&&people[u]?people[u].n:'Convidado'}
+function sendTo(p,act,data){if(!p.via)return;try{rooms[p.via[0]].A[act][0](data,p.via[1])}catch(e){}}
+function eachPerson(f){Object.keys(people).forEach(function(u){f(people[u])})}
+function addTo(p){if(!stream||!p.via)return;try{rooms[p.via[0]].r.addStream(stream,p.via[1])}catch(e){}}
 
 try{var sv=localStorage.getItem('nick');if(sv)$('#nick').value=sv}catch(e){}
 var q=new URLSearchParams(location.search).get('sala');if(q)$('#codeIn').value=norm(q);
+
+function loadOne(s){return (async function(){
+  for(var i=0;i<s.src.length;i++){
+    try{
+      var m=await Promise.race([import(s.src[i]),new Promise(function(_,rj){setTimeout(function(){rj(new Error('t'))},10000)})]);
+      if(m&&typeof m.joinRoom==='function')return m.joinRoom;
+    }catch(e){}
+  }
+  return null;
+})()}
 
 async function begin(c,isNew){
   name=$('#nick').value.trim();
@@ -157,52 +175,55 @@ async function begin(c,isNew){
   c=norm(c);if(c.length<9){$('#err').textContent='Digite o código completo da sala (ex.: K7QM-2XPA).';return}
   try{localStorage.setItem('nick',name)}catch(e){}
   $('#err').textContent='Conectando...';busy(true);
-  var J=null,errs=[];
-  var SRC=['https://cdn.jsdelivr.net/npm/trystero@0.21.5/+esm','https://esm.sh/trystero@0.21.5','https://cdn.jsdelivr.net/npm/trystero/+esm','https://esm.run/trystero'];
-  for(var i=0;i<SRC.length&&!J;i++){
-    $('#err').textContent='Conectando...'+(i?' (tentativa '+(i+1)+')':'');
+  var fns=await Promise.all(STR.map(loadOne));
+  code=c;var rid='r'+c.replace('-','');
+  for(var i=0;i<STR.length;i++){
+    if(!fns[i])continue;
     try{
-      var m=await Promise.race([import(SRC[i]),new Promise(function(_,rj){setTimeout(function(){rj(new Error('tempo esgotado'))},9000)})]);
-      if(m&&typeof m.joinRoom==='function')J=m.joinRoom;else errs.push('sem joinRoom');
-    }catch(e){errs.push(String((e&&e.message)||e))}
+      var r=await fns[i]({appId:'762live-v2'},rid);
+      if(r&&typeof r.makeAction==='function')setup(STR[i].k,r);
+    }catch(e){}
   }
-  if(!J){$('#err').textContent='Não consegui carregar a conexão: '+errs.join(' | ')+'. Verifique a internet ou desative bloqueadores.';busy(false);return}
-  code=c;
-  try{
-  room=await J({appId:'762live-v1'},'r'+c.replace('-',''));
-  if(!room||typeof room.makeAction!=='function')throw new Error('versão da biblioteca incompatível');
-  ['hello','share','chat'].forEach(function(k){A[k]=room.makeAction(k)});
-  A.hello[1](function(d,id){
-    if(!d)return;var p=peers[id]||(peers[id]={n:'Convidado',s:false});
-    var first=!p.named;p.n=str(d.n);p.s=!!d.s;p.named=true;
-    if(first)sys(p.n+' entrou.');
-    var t=document.getElementById('t-'+id);if(t)t.querySelector('b').textContent=p.n;
-    people();
-  });
-  A.share[1](function(d,id){var p=peers[id];if(!p||!d)return;p.s=!!d.on;if(!d.on)untile(id);people()});
-  A.chat[1](function(d,id){if(d&&typeof d.x==='string')say(nm(id),d.x.slice(0,300))});
-  room.onPeerJoin(function(id){
-    peers[id]=peers[id]||{n:'Convidado',s:false};
-    A.hello[0]({n:name,s:!!stream},id);
-    if(stream)room.addStream(stream,id);
-    people();upd();
-  });
-  room.onPeerLeave(function(id){
-    var p=peers[id];delete peers[id];untile(id);
-    if(p&&p.named)sys(p.n+' saiu.');people();upd();
-  });
-  room.onPeerStream(function(s,id){tile(id,s,nm(id),false)});
+  if(!rooms.length){$('#err').textContent='Não consegui conectar aos servidores. Verifique a internet, desative bloqueadores e recarregue a página.';busy(false);return}
   $('#err').textContent='';busy(false);
   $('#home').classList.add('hide');$('#room').classList.remove('hide');
   $('#codeBtn').textContent=code;
   try{history.replaceState(null,'','?sala='+code)}catch(e){}
   sys('Você entrou na sala '+code+(isNew?'. Mande o link para a galera.':'. Procurando quem já está aqui...'));
-  people();upd();
-  }catch(e){
-    $('#err').textContent='Erro ao abrir a sala: '+((e&&e.message)||e);
-    try{if(room&&room.leave)room.leave()}catch(x){}
-    room=null;peers={};busy(false);
-  }
+  sys('Conexão por: '+rooms.map(function(x){return x.k}).join(', ')+'.');
+  render();
+}
+function setup(k,r){
+  var i=rooms.length,A={};
+  ['hello','share','chat'].forEach(function(n){A[n]=r.makeAction(n)});
+  rooms.push({k:k,r:r,A:A});
+  var K=function(id){return i+':'+id};
+  A.hello[1](function(d,id){
+    if(!d||typeof d.u!=='string')return;
+    var key=K(id);byConn[key]=d.u;
+    var p=people[d.u]||(people[d.u]={n:'Convidado',s:false,conns:{},via:null,named:false});
+    var first=!p.named;p.n=str(d.n);p.s=!!d.s;p.named=true;p.conns[key]=[i,id];
+    if(!p.via){p.via=[i,id];addTo(p)}
+    if(first)sys(p.n+' entrou.');
+    Object.keys(p.conns).forEach(function(kk){var t=document.getElementById('t-'+kk);if(t)t.querySelector('b').textContent=p.n});
+    render();
+  });
+  A.share[1](function(d,id){
+    var p=people[byConn[K(id)]];if(!p||!d)return;p.s=!!d.on;
+    if(!d.on)Object.keys(p.conns).forEach(untile);
+    render();
+  });
+  A.chat[1](function(d,id){if(d&&typeof d.x==='string')say(who(K(id)),d.x.slice(0,300))});
+  r.onPeerJoin(function(id){try{A.hello[0]({u:uid,n:name,s:!!stream},id)}catch(e){}});
+  r.onPeerLeave(function(id){
+    var key=K(id),u=byConn[key];untile(key);delete byConn[key];
+    var p=u&&people[u];if(!p)return;delete p.conns[key];
+    var left=Object.keys(p.conns);
+    if(!left.length){delete people[u];sys(p.n+' saiu.')}
+    else if(p.via&&p.via[0]===i&&p.via[1]===id){p.via=p.conns[left[0]];addTo(p)}
+    render();
+  });
+  r.onPeerStream(function(s,id){tile(K(id),s,who(K(id)),false)});
 }
 function tile(id,ms,label,mine){
   var t=document.getElementById('t-'+id);
@@ -216,27 +237,25 @@ function tile(id,ms,label,mine){
   }
   var v2=t.querySelector('video');if(v2.srcObject!==ms)v2.srcObject=ms;
   var p=v2.play();if(p&&p.catch)p.catch(function(){v2.muted=true;toast('Clique no vídeo para ligar o som')});
-  t.querySelector('b').textContent=mine?'Você':label;upd();
+  t.querySelector('b').textContent=mine?'Você':label;render();
 }
-function untile(id){var t=document.getElementById('t-'+id);if(t)t.remove();upd()}
-function upd(){
+function untile(id){var t=document.getElementById('t-'+id);if(t)t.remove();render()}
+function render(){
   $('#empty').classList.toggle('hide',document.querySelectorAll('.tile').length>0);
-  var v=Object.keys(peers).length;
-  $('#info').textContent=stream?(v?'Transmitindo para '+v+(v>1?' pessoas':' pessoa'):'Transmitindo. Esperando alguém entrar.'):'';
+  var n=Object.keys(people).length;
+  $('#info').textContent=stream?(n?'Transmitindo para '+n+(n>1?' pessoas':' pessoa'):'Transmitindo. Esperando alguém entrar.'):'';
   $('#share').textContent=stream?'Parar transmissão':'Compartilhar tela';
   $('#share').className=stream?'stop':'pri';
-}
-function people(){
   var ul=$('#people');ul.textContent='';
-  var all=[{n:name+' (você)',s:!!stream}].concat(Object.keys(peers).map(function(k){return peers[k]}));
+  var all=[{n:name+' (você)',s:!!stream}];eachPerson(function(p){all.push(p)});
   all.forEach(function(p){var li=document.createElement('li');if(p.s)li.className='on';
     li.appendChild(document.createElement('i'));var s=document.createElement('span');s.textContent=p.n;li.appendChild(s);
     if(p.s){var m=document.createElement('small');m.textContent='ao vivo';li.appendChild(m)}ul.appendChild(li)});
   $('#pc').textContent='Na sala ('+all.length+')';
 }
-function say(who,text){
+function say(w,text){
   var l=$('#log'),p=document.createElement('p'),b=document.createElement('b');
-  b.textContent=who+': ';p.appendChild(b);p.appendChild(document.createTextNode(text));l.appendChild(p);l.scrollTop=l.scrollHeight;
+  b.textContent=w+': ';p.appendChild(b);p.appendChild(document.createTextNode(text));l.appendChild(p);l.scrollTop=l.scrollHeight;
 }
 function sys(t){var l=$('#log'),p=document.createElement('p');p.className='sys';p.textContent=t;l.appendChild(p);l.scrollTop=l.scrollHeight}
 
@@ -246,18 +265,18 @@ async function toggle(){
   try{stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:30},audio:true})}catch(e){toast('Compartilhamento cancelado.');return}
   stream.getVideoTracks()[0].addEventListener('ended',stopShare);
   tile('me',stream,name,true);
-  try{room.addStream(stream)}catch(e){toast('Não consegui enviar a tela.')}
-  A.share[0]({on:true});people();upd();
+  eachPerson(function(p){addTo(p);sendTo(p,'share',{on:true})});
+  render();
 }
 function stopShare(){
   if(!stream)return;var s=stream;stream=null;
-  try{room.removeStream(s)}catch(e){}
+  rooms.forEach(function(x){try{x.r.removeStream(s)}catch(e){}});
   s.getTracks().forEach(function(t){t.stop()});
-  untile('me');A.share[0]({on:false});people();upd();
+  untile('me');eachPerson(function(p){sendTo(p,'share',{on:false})});render();
 }
 function leave(){
-  stopShare();try{room.leave()}catch(e){}
-  room=null;peers={};
+  stopShare();rooms.forEach(function(x){try{x.r.leave()}catch(e){}});
+  rooms=[];people={};byConn={};
   document.querySelectorAll('.tile').forEach(function(t){t.remove()});
   $('#log').innerHTML='<p class="sys">Só quem está aqui vê. Nada fica salvo.</p>';
   $('#room').classList.add('hide');$('#home').classList.remove('hide');busy(false);
@@ -273,10 +292,10 @@ function copy(txt,msg){if(navigator.clipboard&&navigator.clipboard.writeText)nav
 $('#copy').onclick=function(){copy(link(),'Link copiado. Mande para a galera.')};
 $('#codeBtn').onclick=function(){copy(code,'Código copiado.')};
 $('#chatf').addEventListener('submit',function(e){
-  e.preventDefault();var i=$('#msg'),x=i.value.trim();if(!x||!A.chat)return;
-  say('Você',x);A.chat[0]({x:x});i.value='';
+  e.preventDefault();var i=$('#msg'),x=i.value.trim();if(!x)return;
+  say('Você',x);eachPerson(function(p){sendTo(p,'chat',{x:x})});i.value='';
 });
-window.addEventListener('pagehide',function(){try{if(room)room.leave()}catch(e){}});
+window.addEventListener('pagehide',function(){rooms.forEach(function(x){try{x.r.leave()}catch(e){}})});
 })();
 </script>
 </body>
