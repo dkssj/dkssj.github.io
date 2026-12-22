@@ -108,7 +108,9 @@ header{display:flex;align-items:center;gap:12px;padding:12px 18px;background:var
 #dock{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:8px;padding:8px;background:#111113ee;border:1px solid var(--line);border-radius:16px;box-shadow:0 16px 50px #000a;backdrop-filter:blur(10px);max-width:calc(100% - 24px);flex-wrap:wrap;justify-content:center}
 #info{position:absolute;left:0;right:0;bottom:84px;text-align:center;color:var(--mu);font-size:13px;pointer-events:none}
 aside{display:flex;flex-direction:column;min-height:0;background:var(--s1);border-left:1px solid var(--line)}
-aside h3{padding:14px 16px 8px;font-size:12px;color:var(--mu);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+aside h3{display:flex;align-items:center;gap:8px;padding:14px 16px 8px;font-size:12px;color:var(--mu);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+aside h3 svg{width:14px;height:14px}
+.feats i svg{width:15px;height:15px}
 #people{list-style:none;margin:0;padding:0 16px 12px;max-height:30%;overflow:auto;border-bottom:1px solid var(--line)}
 #people li{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:14px}
 #people .pa{width:26px;height:26px;border-radius:50%;background:var(--s3);display:grid;place-items:center;font-size:11px;font-weight:600;flex:none}
@@ -146,9 +148,9 @@ aside h3{padding:14px 16px 8px;font-size:12px;color:var(--mu);font-weight:600;le
       <h1>Compartilhe sua tela com a galera, em segundos.</h1>
       <p>Crie uma sala, mande o link e todo mundo assiste ao vivo. Funciona no navegador, sem cadastro e sem instalar nada.</p>
       <ul class="feats">
-        <li><i>1</i>Crie uma sala com um clique</li>
-        <li><i>2</i>Mande o link para os amigos</li>
-        <li><i>3</i>Compartilhe a tela e converse no chat</li>
+        <li><i data-ico="plus"></i>Crie uma sala com um clique</li>
+        <li><i data-ico="link"></i>Mande o link para os amigos</li>
+        <li><i data-ico="share"></i>Compartilhe a tela e converse no chat</li>
       </ul>
     </section>
     <section class="card-f">
@@ -156,11 +158,11 @@ aside h3{padding:14px 16px 8px;font-size:12px;color:var(--mu);font-weight:600;le
       <p class="sub">Escolha um nome e crie uma sala ou use um código.</p>
       <label for="nick">Seu nome</label>
       <input id="nick" maxlength="24" autocomplete="off" placeholder="Ex.: Pedro">
-      <div class="row" style="margin-top:14px"><button id="create" class="pri" style="flex:1">Criar nova sala</button></div>
+      <div class="row" style="margin-top:14px"><button id="create" class="pri" style="flex:1" data-ico="plus">Criar nova sala</button></div>
       <div class="or">ou entre com um código</div>
       <div class="row">
         <input id="codeIn" maxlength="9" autocomplete="off" placeholder="XXXX-XXXX" aria-label="Código da sala">
-        <button id="join">Entrar</button>
+        <button id="join" data-ico="enter">Entrar</button>
       </div>
       <div class="err" id="err" role="alert"></div>
       <p class="note">Para transmitir, use Chrome ou Edge no computador. Para assistir, qualquer navegador serve.</p>
@@ -175,7 +177,7 @@ aside h3{padding:14px 16px 8px;font-size:12px;color:var(--mu);font-weight:600;le
     <div class="wm">762<span>LIVE</span></div>
     <span class="vd"></span>
     <div class="rn"><small>Sala</small><b id="codeBtnTxt"></b></div>
-    <button id="codeBtn" title="Copiar código">Copiar código</button>
+    <button id="codeBtn" title="Copiar código" data-ico="copy">Copiar código</button>
     <span class="sp"></span>
   </header>
   <div class="body">
@@ -183,18 +185,19 @@ aside h3{padding:14px 16px 8px;font-size:12px;color:var(--mu);font-weight:600;le
       <div id="stage" aria-live="polite"><div id="hint">Você está sozinho na sala. Copie o link e mande para a galera.</div></div>
       <div id="info"></div>
       <div id="dock">
-        <button id="share" class="pri">Compartilhar tela</button>
-        <button id="fs" title="Tela cheia">Tela cheia</button>
-        <button id="copy" title="Copiar link de convite">Copiar link</button>
-        <button id="leave" title="Sair da sala">Sair</button>
+        <button id="share" class="pri" data-ico="share">Compartilhar tela</button>
+        <button id="swap" class="hide" data-ico="swap" title="Trocar a tela que está sendo transmitida">Trocar tela</button>
+        <button id="fs" title="Tela cheia" data-ico="full">Tela cheia</button>
+        <button id="copy" title="Copiar link de convite" data-ico="link">Copiar link</button>
+        <button id="leave" title="Sair da sala" data-ico="leave">Sair</button>
       </div>
     </div>
     <aside>
-      <h3 id="pc">Na sala</h3>
+      <h3 data-ico="users"><span id="pcT">Na sala</span></h3>
       <ul id="people"></ul>
-      <h3>Chat</h3>
+      <h3 data-ico="chat"><span>Chat</span></h3>
       <div id="log"><p class="sys">Só quem está aqui vê. Nada fica salvo.</p></div>
-      <form id="chatf"><input id="msg" maxlength="300" autocomplete="off" placeholder="Escreva para a sala" aria-label="Mensagem"><button class="pri">Enviar</button></form>
+      <form id="chatf"><input id="msg" maxlength="300" autocomplete="off" placeholder="Escreva para a sala" aria-label="Mensagem"><button class="pri" data-ico="send">Enviar</button></form>
     </aside>
   </div>
 </div>
@@ -208,6 +211,27 @@ document.documentElement.style.setProperty('--logo','url('+LOGO+')');
 document.querySelectorAll('img[data-logo]').forEach(function(i){i.src=LOGO});
 (function(){var l=document.createElement('link');l.rel='icon';l.href=LOGO;document.head.appendChild(l)})();
 var $=function(s){return document.querySelector(s)};
+var P={share:'<path d="m9 10 3-3 3 3"/><path d="M12 13V7"/><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>',
+stop:'<rect x="5" y="5" width="14" height="14" rx="2"/>',
+swap:'<path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+full:'<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>',
+link:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+leave:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
+send:'<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>',
+users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+chat:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+plus:'<path d="M12 5v14M5 12h14"/>',
+enter:'<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/>',
+copy:'<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>'};
+function ic(n){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+P[n]+'</svg>'}
+function lab(b,n,t){b.innerHTML=ic(n)+'<span>'+t+'</span>'}
+document.querySelectorAll('[data-ico]').forEach(function(el){
+  var n=el.getAttribute('data-ico');
+  if(el.tagName==='I')el.innerHTML=ic(n);
+  else if(el.querySelector('span'))el.insertAdjacentHTML('afterbegin',ic(n));
+  else lab(el,n,el.textContent);
+});
+
 var rooms=[],name='',code='',stream=null,people={},byConn={},pend={},tt;
 var uid=Math.random().toString(36).slice(2,12);
 var STR=[
@@ -341,8 +365,9 @@ function render(){
   var n=Object.keys(people).length;
   $('#hint').classList.toggle('hide',n>0);
   $('#info').textContent=stream?(n?'Transmitindo para '+n+(n>1?' pessoas':' pessoa'):'Transmitindo. Esperando alguém entrar.'):'';
-  $('#share').textContent=stream?'Parar transmissão':'Compartilhar tela';
+  lab($('#share'),stream?'stop':'share',stream?'Parar transmissão':'Compartilhar tela');
   $('#share').className=stream?'stop':'pri';
+  $('#swap').classList.toggle('hide',!stream);
   var ul=$('#people');ul.textContent='';
   items.forEach(function(it){
     var li=document.createElement('li'),a=document.createElement('span'),t=document.createElement('span');
@@ -351,7 +376,7 @@ function render(){
     if(it.s){var m=document.createElement('small');m.textContent='AO VIVO';li.appendChild(m)}
     ul.appendChild(li);
   });
-  $('#pc').textContent='Na sala ('+items.length+')';
+  $('#pcT').textContent='Na sala ('+items.length+')';
 }
 function say(w,text){
   var l=$('#log'),p=document.createElement('p'),b=document.createElement('b');
@@ -373,6 +398,32 @@ function stopShare(){
   s.getTracks().forEach(function(t){t.stop()});
   eachPerson(function(p){sendTo(p,'share',{on:false})});render();
 }
+
+var swapping=false;
+async function swapScreen(){
+  if(!stream||swapping)return;swapping=true;
+  var ns;
+  try{ns=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:30},audio:true})}
+  catch(e){toast('Troca cancelada. Você continua transmitindo a tela atual.');swapping=false;return}
+  var ov=stream.getVideoTracks()[0],nv=ns.getVideoTracks()[0],oa=stream.getAudioTracks()[0],na=ns.getAudioTracks()[0];
+  nv.addEventListener('ended',stopShare);
+  try{
+    await Promise.all(rooms.map(function(x){return Promise.resolve(x.r.replaceTrack(ov,nv,stream))}));
+    stream.addTrack(nv);stream.removeTrack(ov);ov.stop();
+    if(oa&&na){
+      await Promise.all(rooms.map(function(x){return Promise.resolve(x.r.replaceTrack(oa,na,stream))}));
+      stream.addTrack(na);stream.removeTrack(oa);oa.stop();
+    }else if(oa){oa.stop();stream.removeTrack(oa)}
+    else if(na){rooms.forEach(function(x){try{x.r.addTrack(na,stream)}catch(e){}});stream.addTrack(na)}
+  }catch(e){
+    var s2=new MediaStream(ns.getTracks()),old=stream;
+    rooms.forEach(function(x){try{x.r.removeStream(old)}catch(e2){}});
+    old.getTracks().forEach(function(t){t.stop()});
+    stream=s2;eachPerson(addTo);render();
+  }
+  var v=document.querySelector('#c-me video');if(v){var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}
+  toast('Tela trocada. Quem está assistindo já vê a nova tela.');swapping=false;
+}
 function leave(){
   stopShare();rooms.forEach(function(x){try{x.r.leave()}catch(e){}});
   rooms=[];people={};byConn={};
@@ -385,7 +436,7 @@ $('#create').onclick=function(){begin(rnd(),true)};
 $('#join').onclick=function(){begin($('#codeIn').value,false)};
 $('#codeIn').addEventListener('keydown',function(e){if(e.key==='Enter')$('#join').click()});
 $('#nick').addEventListener('keydown',function(e){if(e.key==='Enter')($('#codeIn').value?$('#join'):$('#create')).click()});
-$('#share').onclick=toggle;$('#leave').onclick=leave;
+$('#share').onclick=toggle;$('#swap').onclick=swapScreen;$('#leave').onclick=leave;
 $('#fs').onclick=function(){var v=document.querySelector('.card.live video');if(v&&v.requestFullscreen)v.requestFullscreen().catch(function(){});else toast('Nada para ampliar ainda.')};
 function copy(txt,msg){if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(function(){toast(msg)},function(){toast(txt)});else toast(txt)}
 $('#copy').onclick=function(){copy(link(),'Link copiado. Mande para a galera.')};
